@@ -60,6 +60,7 @@ internal sealed partial class RestConnector(IWireHttpClient http, AuthHeaderBuil
             var req = new HttpRequestMessage(method, uri);
             foreach (var (k, v) in headers) req.Headers.TryAddWithoutValidation(k, v);
             req.Headers.Accept.ParseAdd("application/json");
+            req.Headers.Accept.ParseAdd("application/xml;q=0.9");
             if (body is not null) req.Content = JsonContent.Create(body);
             return req;
         }, new WireCallOptions { PolicyName = c.PolicyName }, ct).ConfigureAwait(false);
@@ -68,7 +69,14 @@ internal sealed partial class RestConnector(IWireHttpClient http, AuthHeaderBuil
         JsonNode? data = null;
         if (text.Length > 0)
         {
-            try { data = JsonNode.Parse(text); } catch (JsonException) { data = JsonValue.Create(text); }
+            if (XmlJson.LooksLikeXml(response.Content.Headers.ContentType?.MediaType, text))
+            {
+                try { data = XmlJson.Parse(text); } catch (System.Xml.XmlException) { data = JsonValue.Create(text); }
+            }
+            else
+            {
+                try { data = JsonNode.Parse(text); } catch (JsonException) { data = JsonValue.Create(text); }
+            }
         }
         var ok = response.IsSuccessStatusCode;
         return new ConnectorResult(ok, (int)response.StatusCode, data, ok ? null : $"HTTP {(int)response.StatusCode} {response.ReasonPhrase}",

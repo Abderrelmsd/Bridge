@@ -42,6 +42,12 @@ var result = await runtime.ExecuteAsync(saved, "getUser", new JsonObject { ["id"
 
 REST argument routing: `{placeholders}` in the path are filled first, then `QueryParams` (or, for GET, DELETE and HEAD, all remaining arguments) go to the query string, and the rest goes into the JSON body (`BodyArg`, or the remainder).
 
+## XML responses
+
+A REST response that is XML (by its content type, or because it starts with `<`) comes back as JSON, like any other result: elements
+become objects keyed by local name (namespaces dropped), repeated elements arrays, attributes `@name`, and a leaf's text its value
+(`#text` beside attributes). DTDs are refused. Requests accept JSON first, then XML.
+
 ## Results and errors
 
 Remote application errors are **results**: an HTTP 4xx/5xx after retries, GraphQL `errors`, or a non-transient gRPC status all return `ConnectorResult` with `Success = false`. Transport failures such as timeouts, open circuits and an unavailable server are **exceptions**, so you can tell "the system said no" from "we could not reach it".

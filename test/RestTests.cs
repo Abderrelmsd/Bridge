@@ -26,6 +26,37 @@ public class RestTests
     }
 
     [Fact]
+    public async Task Xml_responses_come_back_as_json()
+    {
+        // The ECB's daily reference rates, trimmed.
+        _h.Respond = _ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref">
+                  <gesmes:subject>Reference rates</gesmes:subject>
+                  <Cube><Cube time="2026-10-23"><Cube currency="USD" rate="1.0812"/><Cube currency="SEK" rate="11.4335"/></Cube></Cube>
+                </gesmes:Envelope>
+                """, System.Text.Encoding.UTF8, "text/xml"),
+        };
+        using var sp = Host.Build(_h);
+        var c = Host.Rest(ops: new ConnectorOperation("daily", Rest: new RestBinding("GET", "/eurofxref-daily.xml")));
+
+        var r = await sp.GetRequiredService<IConnectorRuntime>().ExecuteAsync(c, "daily", new JsonObject());
+
+        Assert.True(r.Success);
+        var day = r.Data!["Envelope"]!["Cube"]!["Cube"]!;
+        Assert.Equal("2026-10-23", day["@time"]!.GetValue<string>());
+        Assert.Equal([("USD", "1.0812"), ("SEK", "11.4335")], day["Cube"]!.AsArray().Select(x => (x!["@currency"]!.GetValue<string>(), x["@rate"]!.GetValue<string>())));
+        Assert.Equal("Reference rates", r.Data["Envelope"]!["subject"]!.GetValue<string>());
+        Assert.Contains("application/xml", _h.Seen.Single().Headers["Accept"]);
+    }
+
+    [Fact]
+    public void Xml_with_a_dtd_is_refused() =>
+        Assert.Throws<System.Xml.XmlException>(() => Bridge.Rest.XmlJson.Parse("<!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]><x>&e;</x>"));
+
+    [Fact]
     public async Task Post_sends_remaining_args_as_json_body_and_query_params_as_query()
     {
         using var sp = Host.Build(_h);
