@@ -3,16 +3,18 @@
     <RepositoryUrl>https://github.com/Abderrelmsd/Bridge</RepositoryUrl>
     <PackageProjectUrl>https://github.com/Abderrelmsd/Bridge</PackageProjectUrl>
     <PackageId>Bridge</PackageId>
-    <Description>Dynamic, customer-defined connector framework on Wire: REST, GraphQL and gRPC connectors with schema discovery (OpenAPI, introspection, proto reflection/.proto).</Description>
+    <Description>Dynamic, customer-defined connector framework on Wire: REST, GraphQL and gRPC connectors with schema discovery (OpenAPI, introspection, proto reflection/.proto), X-Road (X-tee), SFTP and Peppol (SML/SMP lookup, SBDH sending through an access point).</Description>
     <RootNamespace>Bridge</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="DnsClient" Version="1.8.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.12" />
     <PackageReference Include="Google.Protobuf" Version="3.36.2" />
     <PackageReference Include="Grpc.Reflection" Version="2.84.0" />
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
     <PackageReference Include="Wire" Version="0.1.0" />
   </ItemGroup>
   <ItemGroup>

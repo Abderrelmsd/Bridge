@@ -7,14 +7,23 @@ namespace Bridge;
 
 public static class ServiceCollectionExtensions
 {
-    /// <summary>Registers the connector runtime with REST, GraphQL and gRPC protocols. Requires <c>AddWire</c>.</summary>
+    /// <summary>
+    /// Registers the connector runtime with the REST, GraphQL, gRPC, X-Road (X-tee), SFTP and Peppol protocols. Requires
+    /// <c>AddWire</c>.
+    /// </summary>
     public static IServiceCollection AddBridge(this IServiceCollection services)
     {
         services.TryAddSingleton<IConnectorStore, InMemoryConnectorStore>();
         services.TryAddSingleton(sp => new AuthHeaderBuilder(sp.GetService<IConnectorSecretResolver>()));
-        services.AddSingleton<IConnectorProtocol, RestConnector>();
+        services.TryAddSingleton<TimeProvider>(TimeProvider.System);
+        services.TryAddSingleton<Peppol.ISmlResolver>(_ => new Peppol.DnsSmlResolver());
+        services.AddSingleton<RestConnector>();
+        services.AddSingleton<IConnectorProtocol>(sp => sp.GetRequiredService<RestConnector>());
         services.AddSingleton<IConnectorProtocol, GraphQlConnector>();
         services.AddSingleton<IConnectorProtocol, Grpc.GrpcConnector>();
+        services.AddSingleton<IConnectorProtocol, XRoad.XRoadConnector>();
+        services.AddSingleton<IConnectorProtocol>(sp => new Sftp.SftpConnector(sp.GetService<IConnectorSecretResolver>()));
+        services.AddSingleton<IConnectorProtocol, Peppol.PeppolConnector>();
         services.TryAddSingleton<IConnectorRuntime, ConnectorRuntime>();
         return services;
     }
