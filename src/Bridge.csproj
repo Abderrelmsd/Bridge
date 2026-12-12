@@ -15,6 +15,8 @@
     <PackageReference Include="Google.Protobuf" Version="3.36.2" />
     <PackageReference Include="Grpc.Reflection" Version="2.84.0" />
     <PackageReference Include="SSH.NET" Version="2026.0.1" />
+    <!-- SSH.NET brings 10.0.2, which has a known vulnerability (GHSA-jhxf-6qff-p2jg); 10.0.16 is the first patched. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Wire" Version="0.1.0" />
   </ItemGroup>
   <ItemGroup>
