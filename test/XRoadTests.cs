@@ -84,6 +84,32 @@ public class XRoadTests
     }
 
     [Fact]
+    public async Task A_rest_call_uploads_a_file_and_a_file_comes_back_whole()
+    {
+        byte[] zip = [0x50, 0x4B, 3, 4, 0xFF, 0xFE, 0];
+        var part = "";
+        _h.Respond = r =>
+        {
+            part = string.Join("|", ((MultipartFormDataContent)r.Content!).Select(p => $"{p.Headers.ContentDisposition!.Name}:{p.Headers.ContentDisposition.FileName}:{p.Headers.ContentType}"));
+            var answer = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(zip) };
+            answer.Content.Headers.ContentType = new("application/zip");
+            answer.Content.Headers.ContentDisposition = new("attachment") { FileName = "answer.zip" };
+            return answer;
+        };
+        using var sp = Host.Build(_h);
+        var op = new ConnectorOperation("submit", XRoad: new XRoadBinding(Service, XRoadMessageStyle.Rest, Path: "/submit", FileArg: "file"));
+        var file = new JsonObject { ["fileName"] = "tsd.xml", ["contentType"] = "application/xml", ["content"] = Convert.ToBase64String("<a/>"u8) };
+
+        var r = await sp.GetRequiredService<IConnectorRuntime>().ExecuteAsync(Connector(op), "submit", new JsonObject { ["file"] = file });
+
+        Assert.Equal("file:tsd.xml:application/xml", part);
+        Assert.Contains("<a/>", _h.Seen.Single().Body, StringComparison.Ordinal);
+        Assert.Equal("answer.zip", (string?)r.Data!["fileName"]);
+        Assert.Equal(zip, Convert.FromBase64String((string)r.Data["content"]!));
+        await Assert.ThrowsAsync<ConnectorException>(() => sp.GetRequiredService<IConnectorRuntime>().ExecuteAsync(Connector(op), "submit", new JsonObject { ["file"] = "x" }));
+    }
+
+    [Fact]
     public async Task A_connector_without_a_client_is_refused()
     {
         using var sp = Host.Build(_h);

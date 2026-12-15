@@ -9,7 +9,11 @@ public enum ConnectorAuthType { None, ApiKey, Bearer, Basic, SshKey }
 public sealed record ConnectorAuth(ConnectorAuthType Type, string? SecretRef = null, string? HeaderName = null, string? Username = null);
 
 /// <summary>REST binding. <c>{name}</c> placeholders in <see cref="Path"/> are filled from arguments; see <see cref="RestConnector"/> for body/query rules.</summary>
-public sealed record RestBinding(string Method, string Path, IReadOnlyList<string>? QueryParams = null, string? BodyArg = null);
+/// <remarks>
+/// <paramref name="FileArg"/> sends that argument as a file upload (multipart/form-data, the part named after the argument): an object
+/// with <c>fileName</c>, <c>contentType</c> and <c>content</c> (base64); the remaining arguments become form fields.
+/// </remarks>
+public sealed record RestBinding(string Method, string Path, IReadOnlyList<string>? QueryParams = null, string? BodyArg = null, string? FileArg = null);
 
 /// <summary>GraphQL binding: arguments become the document's variables.</summary>
 public sealed record GraphQlBinding(string Document, string? OperationName = null);
@@ -35,7 +39,7 @@ public enum XRoadMessageStyle { Soap, Rest }
 /// <summary>
 /// X-Road binding. SOAP: the arguments become the request element (<see cref="RequestElement"/>, by default the service code, in
 /// <see cref="RequestNamespace"/>); a string argument named <see cref="BodyArg"/> that holds XML goes in as XML. REST:
-/// <see cref="Method"/> and <see cref="Path"/> follow the REST binding's rules, under the service's <c>/r1/...</c> address.
+/// <see cref="Method"/>, <see cref="Path"/> and <see cref="FileArg"/> (a file upload) follow the REST binding's rules, under the service's <c>/r1/...</c> address.
 /// </summary>
 public sealed record XRoadBinding(
     XRoadServiceId Service,
@@ -44,7 +48,8 @@ public sealed record XRoadBinding(
     string? RequestElement = null,
     string? BodyArg = null,
     string Method = "POST",
-    string? Path = null);
+    string? Path = null,
+    string? FileArg = null);
 
 /// <summary>What an SFTP operation does.</summary>
 public enum SftpAction { Upload, Download, List, Delete, Move }

@@ -43,6 +43,9 @@ var result = await runtime.ExecuteAsync(saved, "getUser", new JsonObject { ["id"
 | `Sftp` | Upload, download, list, delete and move on `sftp://host:port`, with a password (`Basic`) or private key (`SshKey`) from the secret resolver. The host key must match `Settings.SshHostKeySha256` | None |
 | `Peppol` | `Lookup`: SML (DNS U-NAPTR) to the participant's SMP, then the documents it receives and their endpoints. `Send`: wraps a UBL document in its SBDH and hands it to `Settings.Peppol.AccessPoint`, itself a connector (an access-point provider's API) | None |
 
+**File uploads.** `FileArg` (REST, and X-Road REST) sends one argument as `multipart/form-data`: an object with `fileName`, `contentType`
+and `content` (base64). The other arguments become form fields. An answer that is a file (ZIP, PDF, octet stream) comes back as the same kind of object.
+
 REST argument routing: `{placeholders}` in the path are filled first, then `QueryParams` (or, for GET, DELETE and HEAD, all remaining arguments) go to the query string, and the rest goes into the JSON body (`BodyArg`, or the remainder).
 
 ## XML responses

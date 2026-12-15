@@ -43,7 +43,8 @@ internal sealed partial class RestConnector(IWireHttpClient http, AuthHeaderBuil
         }
 
         JsonNode? body = null;
-        if (!bodyless)
+        var file = b.FileArg is null ? null : Upload.Take(b.FileArg, remaining, op.Name);
+        if (!bodyless && file is null)
         {
             if (b.BodyArg is not null) { remaining.TryGetPropertyValue(b.BodyArg, out body); remaining.Remove(b.BodyArg); body = body?.DeepClone(); }
             else if (remaining.Count > 0) body = remaining;
@@ -61,12 +62,24 @@ internal sealed partial class RestConnector(IWireHttpClient http, AuthHeaderBuil
             foreach (var (k, v) in headers) req.Headers.TryAddWithoutValidation(k, v);
             req.Headers.Accept.ParseAdd("application/json");
             req.Headers.Accept.ParseAdd("application/xml;q=0.9");
-            if (body is not null) req.Content = JsonContent.Create(body);
+            if (file is not null) req.Content = file.ToContent();
+            else if (body is not null) req.Content = JsonContent.Create(body);
             return req;
         }, new WireCallOptions { PolicyName = c.PolicyName }, ct).ConfigureAwait(false);
 
-        var text = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         JsonNode? data = null;
+        string text = "";
+        if (response.Content.Headers.ContentType?.MediaType is "application/zip" or "application/octet-stream" or "application/pdf")
+        {
+            // A file would be damaged as text: it comes back in the shape FileArg takes.
+            data = new JsonObject
+            {
+                ["fileName"] = response.Content.Headers.ContentDisposition?.FileNameStar ?? response.Content.Headers.ContentDisposition?.FileName?.Trim('"'),
+                ["contentType"] = response.Content.Headers.ContentType.MediaType,
+                ["content"] = Convert.ToBase64String(await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false)),
+            };
+        }
+        else text = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         if (text.Length > 0)
         {
             if (XmlJson.LooksLikeXml(response.Content.Headers.ContentType?.MediaType, text))
@@ -105,6 +118,32 @@ internal sealed partial class RestConnector(IWireHttpClient http, AuthHeaderBuil
     private static string Scalar(JsonNode v) => v is JsonValue jv
         ? (jv.TryGetValue<string>(out var s) ? s : jv.TryGetValue<bool>(out var b) ? (b ? "true" : "false") : Convert.ToString(jv.GetValue<object>() is JsonElement e ? e.ToString() : jv.GetValue<object>(), CultureInfo.InvariantCulture) ?? "")
         : v.ToJsonString();
+
+    /// <summary>One file and its form fields; a new content per attempt, since a sent content is disposed.</summary>
+    private sealed record Upload(string Part, string FileName, string ContentType, byte[] Content, List<KeyValuePair<string, string>> Fields)
+    {
+        public static Upload Take(string arg, JsonObject arguments, string operation)
+        {
+            if (!arguments.TryGetPropertyValue(arg, out var node) || node is not JsonObject file
+                || (string?)file["fileName"] is not { Length: > 0 } name || (string?)file["contentType"] is not { Length: > 0 } type || (string?)file["content"] is not { } content)
+                throw new ConnectorException($"Operation '{operation}' needs the file '{arg}' with fileName, contentType and content (base64).");
+            arguments.Remove(arg);
+            byte[] bytes;
+            try { bytes = Convert.FromBase64String(content); }
+            catch (FormatException e) { throw new ConnectorException($"The file '{arg}' of operation '{operation}' is not base64.", e); }
+            return new Upload(arg, name, type, bytes, [.. arguments.Where(a => a.Value is not null).Select(a => KeyValuePair.Create(a.Key, Scalar(a.Value!)))]);
+        }
+
+        public MultipartFormDataContent ToContent()
+        {
+            var form = new MultipartFormDataContent();
+            foreach (var (name, value) in Fields) form.Add(new StringContent(value), name);
+            var part = new ByteArrayContent(Content);
+            part.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(ContentType);
+            form.Add(part, Part, FileName);
+            return form;
+        }
+    }
 
     [GeneratedRegex(@"\{([^}/]+)\}")]
     private static partial Regex PlaceholderRegex();

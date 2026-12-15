@@ -57,7 +57,7 @@ internal sealed class XRoadConnector(IWireHttpClient http, AuthHeaderBuilder aut
 
         var address = $"{c.Endpoint.TrimEnd('/')}/r1/{Escape(service.Instance)}/{Escape(service.MemberClass)}/{Escape(service.MemberCode)}/{Escape(service.Subsystem)}/{Escape(service.ServiceCode)}";
         var viaRest = c with { Protocol = ConnectorProtocol.Rest, Endpoint = address, Headers = headers };
-        var result = await rest.ExecuteAsync(viaRest, op with { Rest = new RestBinding(binding.Method, binding.Path ?? string.Empty) }, arguments, ct)
+        var result = await rest.ExecuteAsync(viaRest, op with { Rest = new RestBinding(binding.Method, binding.Path ?? string.Empty, FileArg: binding.FileArg) }, arguments, ct)
             .ConfigureAwait(false);
         return result.Headers?.FirstOrDefault(h => string.Equals(h.Key, "X-Road-Error", StringComparison.OrdinalIgnoreCase)).Value is { Length: > 0 } error
             ? result with { Success = false, Error = $"X-Road: {error}" }
