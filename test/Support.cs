@@ -49,17 +49,29 @@ internal sealed class FakeGrpc(Func<Method<byte[], byte[]>?, Metadata?, byte[], 
 
 internal static class Host
 {
-    public static ServiceProvider Build(Handler handler, FakeGrpc? grpc = null, Func<string, string, Task<string>>? secrets = null)
+    public static ServiceProvider Build(Handler handler, FakeGrpc? grpc = null, Func<string, string, Task<string>>? secrets = null, Peppol.ISmlResolver? sml = null)
     {
         var s = new ServiceCollection();
         s.AddLogging();
         s.AddWire(o => o.Default = new ResiliencePolicy { MaxRetries = 0, CircuitFailureThreshold = 0 }, h => h.ConfigurePrimaryHttpMessageHandler(() => handler));
         if (grpc is not null) s.AddSingleton<IWireGrpcClient>(grpc);
         if (secrets is not null) s.AddSingleton<IConnectorSecretResolver>(new DelegateSecretResolver((t, r, _) => secrets(t, r)));
+        if (sml is not null) s.AddSingleton(sml);
         s.AddBridge();
         return s.BuildServiceProvider();
     }
 
     public static ConnectorDefinition Rest(string endpoint = "https://api.test/v1", ConnectorAuth? auth = null, params ConnectorOperation[] ops)
         => new("c1", "t1", "Rest", ConnectorProtocol.Rest, endpoint, ops, auth);
+}
+
+internal sealed class FakeSml(string? smp) : Bridge.Peppol.ISmlResolver
+{
+    public List<string> Names { get; } = [];
+
+    public Task<string?> FindSmpAsync(string smlName, CancellationToken cancellationToken = default)
+    {
+        Names.Add(smlName);
+        return Task.FromResult(smp);
+    }
 }

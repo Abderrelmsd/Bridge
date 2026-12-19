@@ -6,6 +6,7 @@ All notable changes to Bridge are recorded here. The format follows [Keep a Chan
 
 ### Changed
 
+- Now includes the work from the feature branches (`feature/xml`); the package version is 0.4.0. Earlier history lives on those branches.
 - NuGet package ID is now `Abderrelmsd.Bridge` (the `Abderrelmsd.` prefix avoids clashes on nuget.org). Namespaces and assembly names are unchanged. Packages come from nuget.org, so the GitHub Packages feed and its sign-in are gone from `nuget.config` and CI.
 
 ### Added
