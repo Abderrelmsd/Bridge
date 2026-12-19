@@ -4,6 +4,7 @@
     <PackageProjectUrl>https://github.com/Abderrelmsd/Bridge</PackageProjectUrl>
     <PackageId>Bridge</PackageId>
     <Description>Dynamic, customer-defined connector framework on Wire: REST, GraphQL and gRPC connectors with schema discovery (OpenAPI, introspection, proto reflection/.proto).</Description>
+    <PackageTags>dotnet;csharp;connectors;rest;graphql;grpc;integration</PackageTags>
     <RootNamespace>Bridge</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
