@@ -7,7 +7,7 @@ Use it when your customers connect their own systems (an ERP, a CRM, a custom AP
 ## Install
 
 ```bash
-dotnet add package Bridge
+dotnet add package abderrelmsd.Bridge
 ```
 
 ## Quick start
