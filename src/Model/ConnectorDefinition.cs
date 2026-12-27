@@ -2,11 +2,17 @@ namespace Bridge;
 
 public enum ConnectorProtocol { Rest, GraphQl, Grpc, XRoad, Sftp, Peppol }
 
-/// <summary>How a connector signs in. <see cref="SshKey"/> is for SFTP: the secret is a private key (OpenSSH or PEM).</summary>
-public enum ConnectorAuthType { None, ApiKey, Bearer, Basic, SshKey }
+/// <summary>
+/// How a connector signs in. <see cref="SshKey"/> is for SFTP: the secret is a private key (OpenSSH or PEM).
+/// <see cref="SignedJwt"/>: the secret is an RSA private key (PEM), and every call carries a short-lived token signed with it (RS256).
+/// </summary>
+public enum ConnectorAuthType { None, ApiKey, Bearer, Basic, SshKey, SignedJwt }
+
+/// <summary>What the token of <see cref="ConnectorAuthType.SignedJwt"/> says: the key's id (<c>kid</c>), <c>iss</c>, <c>aud</c>, <c>sub</c> when the service wants one, and how long it is valid.</summary>
+public sealed record SignedJwtSettings(string KeyId, string Issuer, string Audience, string? Subject = null, int LifetimeSeconds = 600);
 
 /// <summary>How to authenticate. Secret values are never stored here — <see cref="SecretRef"/> is resolved at call time via <see cref="IConnectorSecretResolver"/> (e.g. from Keep).</summary>
-public sealed record ConnectorAuth(ConnectorAuthType Type, string? SecretRef = null, string? HeaderName = null, string? Username = null);
+public sealed record ConnectorAuth(ConnectorAuthType Type, string? SecretRef = null, string? HeaderName = null, string? Username = null, SignedJwtSettings? Jwt = null);
 
 /// <summary>REST binding. <c>{name}</c> placeholders in <see cref="Path"/> are filled from arguments; see <see cref="RestConnector"/> for body/query rules.</summary>
 /// <remarks>

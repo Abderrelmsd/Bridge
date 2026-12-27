@@ -1,4 +1,6 @@
+using System.Buffers.Text;
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 
 namespace Bridge;
@@ -33,7 +35,7 @@ public sealed class InMemoryConnectorStore : IConnectorStore
 }
 
 /// <summary>Turns a <see cref="ConnectorAuth"/> into request headers, resolving the secret just-in-time.</summary>
-internal sealed class AuthHeaderBuilder(IConnectorSecretResolver? secrets)
+internal sealed class AuthHeaderBuilder(IConnectorSecretResolver? secrets, TimeProvider time)
 {
     public async Task<Dictionary<string, string>> BuildAsync(ConnectorDefinition c, CancellationToken ct)
     {
@@ -52,8 +54,25 @@ internal sealed class AuthHeaderBuilder(IConnectorSecretResolver? secrets)
             case ConnectorAuthType.Basic:
                 headers["Authorization"] = "Basic " + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{auth.Username}:{secret}"));
                 break;
+            case ConnectorAuthType.SignedJwt:
+                headers["Authorization"] = $"Bearer {Sign(auth.Jwt ?? throw new ConnectorException($"Connector '{c.Name}' needs its JWT settings."), secret, c.Name)}";
+                break;
         }
         return headers;
+    }
+
+    private string Sign(SignedJwtSettings jwt, string pem, string connector)
+    {
+        var now = time.GetUtcNow().ToUnixTimeSeconds();
+        var claims = new JsonObject { ["iss"] = jwt.Issuer, ["aud"] = jwt.Audience, ["iat"] = now, ["exp"] = now + jwt.LifetimeSeconds };
+        if (jwt.Subject is not null) claims["sub"] = jwt.Subject;
+        var content = $"{Part(new JsonObject { ["typ"] = "JWT", ["alg"] = "RS256", ["kid"] = jwt.KeyId })}.{Part(claims)}";
+        using var rsa = RSA.Create();
+        try { rsa.ImportFromPem(pem); }
+        catch (Exception e) when (e is ArgumentException or CryptographicException) { throw new ConnectorException($"The signing key of connector '{connector}' is not an RSA private key (PEM)."); }
+        return $"{content}.{Base64Url.EncodeToString(rsa.SignData(System.Text.Encoding.ASCII.GetBytes(content), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))}";
+
+        static string Part(JsonObject json) => Base64Url.EncodeToString(System.Text.Encoding.UTF8.GetBytes(json.ToJsonString()));
     }
 }
 

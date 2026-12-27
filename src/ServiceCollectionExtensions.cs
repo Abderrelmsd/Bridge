@@ -14,8 +14,8 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddBridge(this IServiceCollection services)
     {
         services.TryAddSingleton<IConnectorStore, InMemoryConnectorStore>();
-        services.TryAddSingleton(sp => new AuthHeaderBuilder(sp.GetService<IConnectorSecretResolver>()));
         services.TryAddSingleton<TimeProvider>(TimeProvider.System);
+        services.TryAddSingleton(sp => new AuthHeaderBuilder(sp.GetService<IConnectorSecretResolver>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<Peppol.ISmlResolver>(_ => new Peppol.DnsSmlResolver());
         services.AddSingleton<RestConnector>();
         services.AddSingleton<IConnectorProtocol>(sp => sp.GetRequiredService<RestConnector>());
