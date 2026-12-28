@@ -30,7 +30,9 @@ var result = await runtime.ExecuteAsync(saved, "getUser", new JsonObject { ["id"
 
 `ConnectorDefinition` is a plain record: id, tenant, name, protocol (`Rest`, `GraphQl`, `Grpc`), endpoint, operations, optional auth, headers, a Wire policy name and the discovered schema. Each `ConnectorOperation` carries the binding for its protocol (`RestBinding`, `GraphQlBinding` or `GrpcBinding`).
 
-**Credentials are never stored in the definition.** `ConnectorAuth` (None, ApiKey, Bearer, Basic) holds only a `SecretRef`, which `IConnectorSecretResolver` turns into the real value at call time. In products that resolver is backed by Keep, but Bridge itself does not depend on Keep.
+**Credentials are never stored in the definition.** `ConnectorAuth` (None, ApiKey, Bearer, Basic, SshKey, SignedJwt) holds only a `SecretRef`, which `IConnectorSecretResolver` turns into the real value at call time. In products that resolver is backed by Keep, but Bridge itself does not depend on Keep.
+
+`SignedJwt` is for services that identify an application by its key: the secret is an RSA private key (PEM), `ConnectorAuth.Jwt` gives the key id, issuer and audience, and every call carries a fresh token signed with RS256 (10 minutes by default).
 
 ## Protocols
 

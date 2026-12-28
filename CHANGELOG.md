@@ -4,6 +4,14 @@ All notable changes to Bridge are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
+### Added
+
+- `ConnectorAuthType.SignedJwt`: sign in with a short-lived token signed by an RSA private key (RS256), set with `SignedJwtSettings`.
+
+## [0.4.0]
+
 ### Changed
 
 - Now includes the work from the feature branches (`feature/xml`); the package version is 0.4.0. Earlier history lives on those branches.
