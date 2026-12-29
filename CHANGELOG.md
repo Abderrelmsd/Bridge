@@ -4,6 +4,14 @@ All notable changes to Bridge are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Changed
+
+- Requires .NET 11 (was .NET 10), with the newest stable libraries; the package version is 0.6.0.
+
+### Security
+
+- `Microsoft.Bcl.Cryptography` 11.0.1, because the version other libraries bring has a known vulnerability (GHSA-jhxf-6qff-p2jg).
+
 ## [0.5.0] - 2026-12-28
 
 ### Added
