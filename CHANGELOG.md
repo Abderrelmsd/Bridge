@@ -6,6 +6,7 @@ All notable changes to Bridge are recorded here. The format follows [Keep a Chan
 
 ### Changed
 
+- Depends on `Abderrelmsd.Wire` 0.3.0; the package version is 0.6.1.
 - Requires .NET 11 (was .NET 10), with the newest stable libraries; the package version is 0.6.0.
 
 ### Security
